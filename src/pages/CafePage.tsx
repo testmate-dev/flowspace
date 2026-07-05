@@ -81,14 +81,47 @@ function getPlacePhotoUrl(place: google.maps.places.Place) {
   return place.photos?.[0]?.getURI(CAFE_IMAGE_SIZE) || '';
 }
 
+function getDummyCafeImage(label: string) {
+  const safeLabel = label.replace(/[<>&"]/g, '').slice(0, 28) || 'Cafe';
+  const colors = [
+    ['#0f172a', '#1d4ed8'],
+    ['#111827', '#7c3aed'],
+    ['#0b1220', '#0f766e'],
+    ['#1f1300', '#b45309'],
+    ['#111827', '#2563eb'],
+  ];
+  const index = safeLabel.charCodeAt(0) % colors.length;
+  const [base, accent] = colors[index];
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" fill="none">
+      <defs>
+        <linearGradient id="bg" x1="0" y1="0" x2="960" y2="540" gradientUnits="userSpaceOnUse">
+          <stop stop-color="${base}" />
+          <stop offset="1" stop-color="${accent}" />
+        </linearGradient>
+      </defs>
+      <rect width="960" height="540" rx="32" fill="url(#bg)" />
+      <rect x="72" y="72" width="816" height="396" rx="28" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.12)" />
+      <circle cx="184" cy="168" r="48" fill="rgba(255,255,255,0.12)" />
+      <path d="M166 164c0-10 8-18 18-18h28c10 0 18 8 18 18v18c0 16-13 29-29 29h-6c-16 0-29-13-29-29v-18Z" fill="rgba(255,255,255,0.88)" />
+      <path d="M234 163h16c12 0 22 10 22 22s-10 22-22 22h-16" stroke="rgba(255,255,255,0.88)" stroke-width="10" stroke-linecap="round" />
+      <path d="M196 126c-8 8-8 20 0 28" stroke="rgba(255,255,255,0.88)" stroke-width="8" stroke-linecap="round" />
+      <path d="M228 120c-8 9-8 22 0 31" stroke="rgba(255,255,255,0.88)" stroke-width="8" stroke-linecap="round" />
+      <text x="72" y="372" fill="white" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="58" font-weight="700">${safeLabel}</text>
+      <text x="72" y="424" fill="rgba(255,255,255,0.72)" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="24" font-weight="500">Cafe workspace preview</text>
+    </svg>`;
+  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+}
+
 function mapPlaceToCafe(place: google.maps.places.Place): Cafe {
+  const title = place.displayName || 'Cafe';
   return {
     id: place.id,
     place_id: place.id,
-    name: place.displayName || 'Unknown Cafe',
+    name: title || 'Unknown Cafe',
     address: place.formattedAddress || 'No address available',
     rating: place.rating || 0,
-    image_url: getPlacePhotoUrl(place),
+    image_url: getPlacePhotoUrl(place) || getDummyCafeImage(title),
     tags: place.types || [],
     lat: place.location?.lat(),
     lng: place.location?.lng(),
